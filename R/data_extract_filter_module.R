@@ -96,7 +96,8 @@ data_extract_filter_srv <- function(id, datasets, filter) {
             choices <- value_choices(
               datasets[[filter$dataname]](),
               input$col,
-              `if`(isTRUE(input$col == attr(filter$choices, "var_choices")), attr(filter$choices, "var_label"), NULL)
+              `if`(isTRUE(input$col == attr(filter$choices, "var_choices")), attr(filter$choices, "var_label"), NULL),
+              sep = filter$sep
             )
 
             selected <- if (!is.null(filter$selected)) {
@@ -150,7 +151,8 @@ get_initial_filter_values <- function(filter, datasets) {
   } else if (is.null(filter$choices)) {
     initial_values$choices <- value_choices(
       datasets[[filter$dataname]](),
-      as.character(filter$vars_selected)
+      as.character(filter$vars_selected),
+      sep = filter$sep
     )
     initial_values$selected <- if (inherits(filter$selected, "delayed_choices")) {
       filter$selected(initial_values$choices)

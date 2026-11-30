@@ -1,5 +1,9 @@
 # teal.transform 0.7.2.9001
 
+### Bug fixes
+
+* `data_extract_filter_srv()` and `get_initial_filter_values()` now pass `filter$sep` to `value_choices()`, so a multi-variable `filter_spec()` with a custom `sep` keeps its selection after the filter columns change (#297).
+
 ### Miscellaneous
 
 * teal.transform has moved to the pharmaverse GitHub organisation: https://github.com/pharmaverse/teal.transform.
