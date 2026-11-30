@@ -21,7 +21,9 @@ sep_filter <- function(multiple = FALSE) {
 record_vals_updates <- function(filter, cols) {
   updates <- list()
   testthat::local_mocked_bindings(
+    # nolint start: object_name_linter.
     updateOptionalSelectInput = function(session, inputId, choices = NULL, selected = NULL, ...) {
+      # nolint end
       if (identical(inputId, "vals")) {
         updates[[length(updates) + 1]] <<- list(choices = as.character(choices), selected = selected)
       }
@@ -63,4 +65,15 @@ testthat::test_that("get_initial_filter_values uses filter$sep when choices are 
 
   testthat::expect_true(all(grepl("~", out$choices, fixed = TRUE)))
   testthat::expect_false(any(grepl(" - ", out$choices, fixed = TRUE)))
+})
+
+testthat::test_that("data_extract_filter_srv only sends selected values that are among the new choices", {
+  updates <- record_vals_updates(
+    sep_filter(),
+    cols = list(c("CMCAT", "PRIORFL"), "CMCAT")
+  )
+  last <- updates[[length(updates)]]
+
+  testthat::expect_identical(last$choices, c("PRIOR MED", "CONCOMITANT MED"))
+  testthat::expect_true(all(last$selected %in% last$choices))
 })

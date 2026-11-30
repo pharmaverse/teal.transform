@@ -3,6 +3,7 @@
 ### Bug fixes
 
 * `data_extract_filter_srv()` and `get_initial_filter_values()` now pass `filter$sep` to `value_choices()`, so a multi-variable `filter_spec()` with a custom `sep` keeps its selection after the filter columns change (#297).
+* `data_extract_filter_srv()` now keeps only those values of `filter$selected` that exist in the recomputed choices and otherwise falls back to the default selection (#297).
 
 ### Miscellaneous
 

@@ -100,8 +100,8 @@ data_extract_filter_srv <- function(id, datasets, filter) {
               sep = filter$sep
             )
 
-            selected <- if (!is.null(filter$selected)) {
-              filter$selected
+            selected <- if (!is.null(filter$selected) && any(filter$selected %in% choices)) {
+              intersect(filter$selected, choices)
             } else if (filter$multiple) {
               choices
             } else {
