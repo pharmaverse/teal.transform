@@ -624,3 +624,101 @@ testthat::test_that("data_extract_multiple_srv input validation", {
     testthat::expect_true(iv_r()$is_valid())
   })
 })
+
+testthat::test_that("data_extract_filter_srv preserves sep and valid selection when filter columns change", {
+  df <- data.frame(
+    USUBJID = paste0("S", 1:4),
+    CMCAT = c("PRIOR MED", "PRIOR MED", "CONCOMITANT MED", "CONCOMITANT MED"),
+    PRIORFL = c("Y", "N", "Y", "N"),
+    stringsAsFactors = FALSE
+  )
+
+  latest_vals <- NULL
+  orig_update <- teal.widgets::updateOptionalSelectInput
+  testthat::local_mocked_bindings(
+    updateOptionalSelectInput = function(...) {
+      args <- list(...)
+      if (identical(args$inputId, "vals")) {
+        latest_vals <<- list(choices = as.character(args$choices), selected = as.character(args$selected))
+      }
+      do.call(orig_update, args)
+    },
+    .package = "teal.widgets"
+  )
+
+  fs_single <- filter_spec(
+    vars = choices_selected(c("CMCAT", "PRIORFL"), c("CMCAT", "PRIORFL")),
+    sep = "~",
+    choices = value_choices(df, c("CMCAT", "PRIORFL"), sep = "~"),
+    selected = "PRIOR MED~Y",
+    multiple = FALSE
+  )
+  fs_single$dataname <- "DF"
+
+  shiny::testServer(
+    data_extract_filter_srv,
+    args = list(id = "f", datasets = list(DF = reactive(df)), filter = fs_single),
+    expr = {
+      session$setInputs(col = c("CMCAT", "PRIORFL"))
+      session$setInputs(col = "CMCAT")
+      testthat::expect_setequal(latest_vals$choices, c("PRIOR MED", "CONCOMITANT MED"))
+      testthat::expect_identical(latest_vals$selected, "PRIOR MED")
+      testthat::expect_true(all(latest_vals$selected %in% latest_vals$choices))
+
+      session$setInputs(col = c("CMCAT", "PRIORFL"))
+      testthat::expect_setequal(
+        latest_vals$choices,
+        c("PRIOR MED~Y", "PRIOR MED~N", "CONCOMITANT MED~Y", "CONCOMITANT MED~N")
+      )
+      testthat::expect_identical(latest_vals$selected, "PRIOR MED~Y")
+      testthat::expect_true(all(latest_vals$selected %in% latest_vals$choices))
+    }
+  )
+
+  fs_multi <- filter_spec(
+    vars = choices_selected(c("CMCAT", "PRIORFL"), c("CMCAT", "PRIORFL")),
+    sep = "~",
+    choices = value_choices(df, c("CMCAT", "PRIORFL"), sep = "~"),
+    selected = c("PRIOR MED~Y", "PRIOR MED~N"),
+    multiple = TRUE
+  )
+  fs_multi$dataname <- "DF"
+
+  shiny::testServer(
+    data_extract_filter_srv,
+    args = list(id = "f", datasets = list(DF = reactive(df)), filter = fs_multi),
+    expr = {
+      session$setInputs(col = c("CMCAT", "PRIORFL"))
+      session$setInputs(col = "CMCAT")
+      testthat::expect_setequal(latest_vals$choices, c("PRIOR MED", "CONCOMITANT MED"))
+      testthat::expect_setequal(latest_vals$selected, c("PRIOR MED", "CONCOMITANT MED"))
+
+      session$setInputs(col = c("CMCAT", "PRIORFL"))
+      testthat::expect_identical(latest_vals$selected, c("PRIOR MED~Y", "PRIOR MED~N"))
+      testthat::expect_true(all(latest_vals$selected %in% latest_vals$choices))
+    }
+  )
+})
+
+testthat::test_that("get_initial_filter_values respects filter$sep when choices is NULL", {
+  df <- data.frame(
+    USUBJID = paste0("S", 1:4),
+    CMCAT = c("PRIOR MED", "PRIOR MED", "CONCOMITANT MED", "CONCOMITANT MED"),
+    PRIORFL = c("Y", "N", "Y", "N"),
+    stringsAsFactors = FALSE
+  )
+
+  fs <- filter_spec(
+    vars = choices_selected(c("CMCAT", "PRIORFL"), c("CMCAT", "PRIORFL")),
+    sep = "~",
+    selected = first_choice()
+  )
+  fs$dataname <- "DF"
+
+  res <- shiny::isolate(get_initial_filter_values(fs, list(DF = reactive(df))))
+  testthat::expect_setequal(
+    as.character(res$choices),
+    c("PRIOR MED~Y", "PRIOR MED~N", "CONCOMITANT MED~Y", "CONCOMITANT MED~N")
+  )
+  testthat::expect_identical(as.character(res$selected), "PRIOR MED~Y")
+})
